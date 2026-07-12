@@ -1,8 +1,11 @@
 # web
+fastapi
+uvicorn
 flask
 Flask-CORS
 itsdangerous
 python-dotenv
+werkzeug
 
 # AI
 anthropic

@@ -1,0 +1,19 @@
+name: Daily press run
+
+on:
+  schedule:
+    # 6:00 America/Toronto = 10:00 UTC (EDT) / 11:00 UTC (EST).
+    # GitHub cron is UTC-only; 10:00 UTC keeps 6am in summer, 5am in winter.
+    - cron: "0 10 * * *"
+  workflow_dispatch: {}   # manual "run now" button
+
+jobs:
+  press:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Queue every subscriber's issue
+        run: |
+          curl --fail -s -X POST "${{ secrets.API_URL }}/run_daily" \
+            -H "X-Daily-Token: ${{ secrets.DAILY_TOKEN }}" \
+            | tee run.json
+          echo "queued: $(cat run.json)"

@@ -941,18 +941,49 @@ function generateIssue() {
     return r.json();
   })
   .then(data => {
+    // job-based press: poll until the worker finishes (legacy sync response
+    // still handled for the old backend)
+    if (data.path) return data;
+    if (!data.job_id) throw new Error('no job in response');
+    return pollJob(data.job_id);
+  })
+  .then(data => {
     toggleLoading(false);
-    if (data.path) {
-      showResult(data.path, data.preview, data.issues || [], data.email_daily);
-    } else throw new Error('no path in response');
+    showResult(data.path, data.preview, data.issues || [], data.email_daily);
   })
   .catch(err => {
     console.error('Generate error:', err);
     toggleLoading(false);
-    showNotice('The press jammed — your issue was not generated. Try again in a moment.');
+    showNotice(err.pressError || 'The press jammed — your issue was not generated. Try again in a moment.');
     document.getElementById('profileSection').classList.remove('hidden');
   })
   .finally(() => clearPending(document.getElementById('generateBtn')));
+}
+
+function pollJob(jobId) {
+  // the press takes 5–10 minutes; poll gently, give up after 20
+  const started = Date.now();
+  return new Promise((resolve, reject) => {
+    const tick = () => {
+      if (Date.now() - started > 20 * 60 * 1000) {
+        return reject(new Error('press timeout'));
+      }
+      fetch(`${API}/jobs/${jobId}`, { headers: authHeaders() })
+        .then(r => r.json())
+        .then(job => {
+          if (job.status === 'done' && job.result) return resolve(job.result);
+          if (job.status === 'failed') {
+            const e = new Error('press failed');
+            e.pressError = 'The press jammed: ' + (job.error || 'unknown fault') +
+                           ' — try again in a moment.';
+            return reject(e);
+          }
+          setTimeout(tick, 5000);
+        })
+        .catch(() => setTimeout(tick, 8000));   // transient network blip — keep polling
+    };
+    tick();
+  });
 }
 
 // ── RESULT SCREEN ─────────────────────────────────────────────────────────────

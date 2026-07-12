@@ -345,22 +345,14 @@ def me():
     }), 200
 
 
-@backend_app.route('/generate_journal', methods=['POST'])
-def generate_journal():
-    user = _auth_user()
-    if not user:
-        return jsonify({"error": "Sign in first — every issue belongs to a subscriber."}), 401
-
-    # The posted answers become the saved subscription: from tomorrow the
-    # daily press uses exactly these until the reader changes them again.
-    data = request.json or {}
+def save_subscription(user: dict, data: dict):
+    """The posted answers become the saved subscription: from tomorrow the
+    daily press uses exactly these until the reader changes them again.
+    section_order stays the flattened page_plan for back-compat."""
     if data.get("answers"):
         user["answers"] = data["answers"]
         user["name"]    = data["answers"].get("name") or user.get("name", "")
     user["notes"]         = data.get("notes", user.get("notes", ""))
-    # Composing Room v2: page_plan (pages of section slugs) + per-cube depth.
-    # section_order stays the flattened plan so the print/back-page code and
-    # any legacy readers keep working.
     page_plan = data.get("page_plan") or []
     flat      = [k for page in page_plan for k in page]
     user["page_plan"]     = page_plan
@@ -368,6 +360,16 @@ def generate_journal():
     user["section_order"] = flat or data.get("section_order", [])
     user["custom_order"]  = bool(page_plan or data.get("section_order"))
     _save_user(user)
+
+
+@backend_app.route('/generate_journal', methods=['POST'])
+def generate_journal():
+    user = _auth_user()
+    if not user:
+        return jsonify({"error": "Sign in first — every issue belongs to a subscriber."}), 401
+
+    data = request.json or {}
+    save_subscription(user, data)
 
     if not user.get("answers"):
         return jsonify({"error": "No subscription on file yet — fill the intake first."}), 400
@@ -408,10 +410,12 @@ def run_daily():
 
 @backend_app.route('/create_profile', methods=['POST'])
 def create_profile():
-    data    = request.json
-    answers = data.get("answers", {})
-    notes   = data.get("notes", "")
+    data = request.json
+    return jsonify({"profile": make_profile_text(data.get("answers", {}),
+                                                 data.get("notes", ""))}), 200
 
+
+def make_profile_text(answers: dict, notes: str) -> str:
     prompt = f"""You are creating a personalized newspaper profile for a brewing.affairs reader.
 
 Their preferences:
@@ -442,15 +446,17 @@ Plain text only — no markdown, no headings, no asterisks."""
         max_tokens=400,
         messages=[{"role": "user", "content": prompt}],
     )
-    return jsonify({"profile": response.content[0].text}), 200
+    return response.content[0].text
 
 
 @backend_app.route('/update_profile', methods=['POST'])
 def update_profile():
-    data    = request.json
-    profile = data.get("profile", "")
-    message = data.get("message", "")
+    data = request.json
+    return jsonify({"profile": revise_profile_text(data.get("profile", ""),
+                                                   data.get("message", ""))}), 200
 
+
+def revise_profile_text(profile: str, message: str) -> str:
     prompt = f"""Here is a brewing.affairs reader profile:
 
 {profile}
@@ -465,4 +471,4 @@ Return only the updated profile text, nothing else."""
         max_tokens=400,
         messages=[{"role": "user", "content": prompt}],
     )
-    return jsonify({"profile": response.content[0].text}), 200
+    return response.content[0].text
