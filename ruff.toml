@@ -1,0 +1,11 @@
+# Loose to start: catch real bugs (undefined names, syntax, unused imports),
+# don't fight legacy style. Tighten rule-by-rule as the codebase modernizes.
+target-version = "py39"
+line-length = 120
+
+[lint]
+select = ["E9", "F"]   # E9 = syntax/runtime errors, F = pyflakes (undefined names, unused imports…)
+ignore = ["F841"]      # unused local variables — noisy in legacy pipeline code
+
+[lint.per-file-ignores]
+"tools/generate_pdf.py" = ["F405", "F403"]

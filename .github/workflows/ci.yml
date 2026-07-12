@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Ruff
+        run: pipx run ruff check .
+      - name: Python syntax
+        run: python -m compileall -q tools brewing-affairs
+      - name: Frontend JS syntax
+        run: node --check brewing-affairs/frontend/static/scripts.js

@@ -103,7 +103,7 @@ def fetch_fx(countries: list[str], with_history: bool = False) -> tuple[list, li
         pair = f"{base}→{quote}"
         try:
             r = requests.get(
-                f"https://api.frankfurter.dev/v1/latest",
+                "https://api.frankfurter.dev/v1/latest",
                 params={"base": base, "symbols": quote}, timeout=TIMEOUT,
             ).json()
             rate = r.get("rates", {}).get(quote)
