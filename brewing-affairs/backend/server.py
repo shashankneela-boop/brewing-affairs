@@ -130,22 +130,15 @@ def _secret() -> str:
 _tokens = URLSafeSerializer(os.getenv("SECRET_KEY") or _secret())
 
 
-def _email_slug(email: str) -> str:
-    return _slug(re.sub(r"[@.]", "_", email.lower()))
+# Storage backend (Postgres when DATABASE_URL is set, JSON files otherwise)
+try:
+    from backend import db
+except ImportError:  # when imported as a bare module (tests)
+    import db
 
-
-def _user_path(email: str) -> Path:
-    return PROFILES_DIR / f"user_{_email_slug(email)}.json"
-
-
-def _load_user(email: str):
-    p = _user_path(email)
-    return json.loads(p.read_text()) if p.exists() else None
-
-
-def _save_user(user: dict):
-    PROFILES_DIR.mkdir(exist_ok=True)
-    _user_path(user["email"]).write_text(json.dumps(user, indent=2))
+_email_slug = db.email_slug
+_load_user  = db.load_user
+_save_user  = db.save_user
 
 
 def _auth_user():
@@ -390,8 +383,7 @@ def run_daily_all(send_email: bool = True) -> list:
     email it (beta delivery), prune the archive. trigger.dev's daily job
     calls this — production swaps the email step for the print queue."""
     results = []
-    for f in sorted(PROFILES_DIR.glob("user_*.json")):
-        user = json.loads(f.read_text())
+    for user in db.all_users():
         if not user.get("answers"):
             continue
         print(f"\n=== daily issue: {user['email']} ===")
