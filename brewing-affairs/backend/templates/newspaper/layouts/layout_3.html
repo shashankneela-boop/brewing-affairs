@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="../../frontend/static/favicon.ico">
+    <title>brewing.affairs</title>
+    <style>
+        @import url('https://fonts.cdnfonts.com/css/chomsky');
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&display=swap');
+
+        /* ── Black & White (default) ── */
+        :root {
+            --mast-bg:     #ffffff;
+            --mast-text:   #111111;
+            --sub-bg:      #f0f0f0;
+            --sub-text:    #555555;
+            --rule:        #111111;
+            --hl-color:    #111111;
+            --accent:      #111111;
+            --divider:     #dddddd;
+            --footer-bg:   #f0f0f0;
+            --footer-text: #888888;
+        }
+
+        /* ── Blue / Toronto Star ── */
+        body.theme-blue {
+            --mast-bg:     #003580;
+            --mast-text:   #ffffff;
+            --sub-bg:      #002060;
+            --sub-text:    #aac4e8;
+            --rule:        #003580;
+            --hl-color:    #003580;
+            --accent:      #003580;
+            --divider:     #b0c4de;
+            --footer-bg:   #003580;
+            --footer-text: #ffffff;
+        }
+
+        /* ── Red / Times of India ── */
+        body.theme-red {
+            --mast-bg:     #ffffff;
+            --mast-text:   #c0392b;
+            --sub-bg:      #c0392b;
+            --sub-text:    #ffffff;
+            --rule:        #c0392b;
+            --hl-color:    #111111;
+            --accent:      #c0392b;
+            --divider:     #e8c0be;
+            --footer-bg:   #f8f0f0;
+            --footer-text: #888888;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body { background: #ddd; font-family: Georgia, 'Times New Roman', serif; color: #111; }
+
+        .page { width: 900px; margin: 0 auto; background: white; padding: 2em; }
+
+        .masthead {
+            background: var(--mast-bg);
+            border-top: 4px solid var(--rule);
+            border-bottom: 1px solid var(--rule);
+            text-align: center;
+            padding: 0.8em 0 0;
+        }
+        .masthead h1 {
+            font-family: 'Chomsky', 'Playfair Display', Georgia, serif;
+            font-size: 4em;
+            color: var(--mast-text);
+            letter-spacing: 2px;
+        }
+        .tagline {
+            font-style: italic;
+            font-size: 0.8em;
+            color: var(--mast-text);
+            opacity: 0.75;
+            margin: 0.2em 0 0.5em;
+        }
+        .masthead-sub {
+            background: var(--sub-bg);
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 1em;
+            font-size: 0.72em;
+            color: var(--sub-text);
+        }
+
+        /* Full-width magazine-style single column */
+        .content {
+            width: 75%;
+            margin: 1.5em auto 0;
+        }
+        .article {
+            margin-bottom: 2.5em;
+            padding-bottom: 2em;
+            border-bottom: 2px solid var(--divider);
+            text-align: center;
+        }
+        .article h2 {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.7em;
+            font-weight: 900;
+            color: var(--hl-color);
+            line-height: 1.25;
+            margin-bottom: 0.5em;
+        }
+        .article h2 a { color: var(--hl-color); text-decoration: none; }
+        .article h2 a:hover { text-decoration: underline; }
+        .article img {
+            width: 100%;
+            max-height: 320px;
+            object-fit: cover;
+            margin-bottom: 1em;
+            border-bottom: 4px solid var(--accent);
+        }
+        .article p {
+            font-size: 0.92em;
+            line-height: 1.8;
+            color: #333;
+            text-align: justify;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        footer {
+            background: var(--footer-bg);
+            color: var(--footer-text);
+            text-align: center;
+            padding: 1em;
+            font-size: 0.72em;
+            margin-top: 2em;
+            border-top: 2px solid var(--rule);
+        }
+
+        .print-bar { width: 900px; margin: 0 auto; padding: 12px 0; text-align: right; }
+        .print-btn {
+            background: #A94FDD; color: white; border: none;
+            padding: 10px 22px; border-radius: 6px; font-size: 14px;
+            cursor: pointer; font-family: Georgia, serif;
+        }
+        .print-btn:hover { background: #8B3BBF; }
+        @media print {
+            .print-bar { display: none; }
+            body { background: white; }
+            .page { width: 100%; }
+        }
+    </style>
+</head>
+<body class="{{theme}}">
+    <div class="print-bar">
+        <button class="print-btn" onclick="window.print()">&#8595; Save as PDF</button>
+    </div>
+    <div class="page">
+        <div class="masthead">
+            <h1>brewing.affairs</h1>
+            <p class="tagline">Your World · Every Morning</p>
+            <div class="masthead-sub">
+                <span>{{date}}</span>
+                <span>Personalized · Printed · Yours</span>
+                <span>Est. 2026</span>
+            </div>
+        </div>
+        <div class="content">{{articles}}</div>
+        <footer><p>© 2026 brewing.affairs · Your World, Every Morning</p></footer>
+    </div>
+</body>
+</html>

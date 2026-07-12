@@ -1,0 +1,22 @@
+# secrets — never commit
+.env
+brewing-affairs/.env
+credentials.json
+token.json
+brewing-affairs/profiles/.secret
+
+# reader data (private) & generated output
+brewing-affairs/profiles/
+brewing-affairs/outputs/
+.tmp/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# node / editors / os
+node_modules/
+.DS_Store
+.vscode/
+.idea/

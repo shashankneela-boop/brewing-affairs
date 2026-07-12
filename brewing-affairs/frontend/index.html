@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>brewing.affairs</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="static/styles.css">
+    <link rel="icon" type="image/x-icon" href="static/favicon.ico">
+</head>
+<body>
+    <!-- APP BAR -->
+    <nav class="app-bar">
+        <span class="app-brand">brewing<span class="app-dot">.</span>affairs</span>
+        <ol class="stepper" id="stepper">
+            <li class="step current" data-step="1"><span class="step-n">01</span> Subscribe</li>
+            <li class="step" data-step="2"><span class="step-n">02</span> Editor's File</li>
+            <li class="step" data-step="3"><span class="step-n">03</span> Press Room</li>
+            <li class="step" data-step="4"><span class="step-n">04</span> Your Issue</li>
+        </ol>
+        <div class="app-user hidden" id="appUser">
+            <span id="userEmail"></span>
+            <button type="button" id="signOutBtn" class="signout-btn">Sign out</button>
+        </div>
+    </nav>
+
+    <!-- GLOBAL NOTICE -->
+    <div id="notice" class="notice hidden" role="alert"></div>
+
+    <div class="page-wrapper">
+
+        <!-- FRONT DESK: sign in / subscribe -->
+        <div class="sheet" id="authSection">
+            <header class="masthead-section">
+                <div class="mast-row">
+                    <div class="ear"><b>EST. 2026</b><br>Nº 001 · Daily<br>Printed for you</div>
+                    <h1 class="masthead">
+                        <span class="m-brewing">brewing</span><span class="m-dot">.</span><span class="m-affairs">affairs</span>
+                    </h1>
+                    <div class="ear ear-right"><b>The Front</b><br>Desk</div>
+                </div>
+                <div class="mast-tag">No feed · No noise · Your world, on paper — daily, in your inbox</div>
+            </header>
+            <div class="halftone" aria-hidden="true"></div>
+
+            <div class="auth-box col-box">
+                <div class="box-head">
+                    <span class="sec-tag" id="authTag">The Front Desk</span>
+                    <h2 class="section-title" id="authTitle">Subscriber Sign-In</h2>
+                </div>
+                <div class="box-pad auth-pad">
+                    <div class="field hidden" id="authNameField">
+                        <label class="field-label" for="authName">Your name (goes on your masthead)</label>
+                        <input type="text" id="authName" class="personal-input" placeholder="Your name" autocomplete="name">
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="authEmail">Email</label>
+                        <input type="email" id="authEmail" class="personal-input" placeholder="you@example.com" autocomplete="email">
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="authPassword">Password</label>
+                        <input type="password" id="authPassword" class="personal-input" placeholder="••••••••" autocomplete="current-password">
+                    </div>
+                    <button id="authBtn" class="primary-btn">Sign in →</button>
+                    <p class="auth-toggle">
+                        <span id="authToggleText">New reader?</span>
+                        <a href="#" id="authToggleLink">Start your subscription</a>
+                    </p>
+                    <p class="auth-note">Once your subscription is on file, your issue is brewed and
+                    emailed to you every morning — it only changes when you change it.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- INTAKE SHEET -->
+        <div class="sheet hidden" id="intakeSection">
+
+            <header class="masthead-section">
+                <div class="mast-row">
+                    <div class="ear"><b>EST. 2026</b><br>Nº 001 · Daily<br>Printed for you</div>
+                    <h1 class="masthead">
+                        <span class="m-brewing">brewing</span><span class="m-dot">.</span><span class="m-affairs">affairs</span>
+                    </h1>
+                    <div class="ear ear-right"><b id="mastDay"></b><br><span id="mastDate"></span><br>Subscription desk</div>
+                </div>
+                <div class="mast-tag">No feed · No noise · Your world, on paper</div>
+            </header>
+
+            <div class="halftone" aria-hidden="true"></div>
+
+            <div class="paper-grid">
+
+                <!-- Personal Info -->
+                <section class="col-box personal-section">
+                    <div class="box-head"><span class="sec-tag">The Reader</span><h2 class="section-title">Who Are You?</h2></div>
+                    <div class="box-pad">
+                        <div class="personal-row">
+                            <div class="personal-field">
+                                <label class="field-label" for="inputName">Name</label>
+                                <input type="text" id="inputName" placeholder="Your name" class="personal-input">
+                            </div>
+                            <div class="personal-field personal-field-sm">
+                                <label class="field-label" for="inputAge">Age</label>
+                                <input type="number" id="inputAge" placeholder="Age" min="13" max="120" class="personal-input">
+                            </div>
+                        </div>
+                        <label class="field-label block-label">Gender</label>
+                        <div class="tile-grid" id="genderGrid" data-mode="single"></div>
+                        <label class="field-label block-label">Persona</label>
+                        <div class="tile-grid" id="personaGrid" data-mode="single"></div>
+                    </div>
+                </section>
+
+                <!-- A: News Edition -->
+                <section class="col-box span2">
+                    <div class="box-head"><span class="sec-tag">Section A</span><h2 class="section-title">News Edition</h2></div>
+                    <p class="section-sub">Which countries do you want news from? Search &amp; add as many as you like.</p>
+                    <div class="box-pad">
+                        <div class="chips" id="countryChips"></div>
+                        <div class="combo" id="countryCombo">
+                            <div class="combo-search">
+                                <span class="glass">⌕</span>
+                                <input type="text" id="countrySearch" placeholder="Search countries — G20 &amp; beyond…" autocomplete="off">
+                            </div>
+                            <ul id="countryList" class="combo-list hidden" role="listbox"></ul>
+                        </div>
+                        <div id="cityBlock" class="hidden">
+                            <p class="section-sub city-sub">Interest cities</p>
+                            <div class="tile-grid" id="cityGrid" data-mode="multi"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- B: Affairs in Interest -->
+                <section class="col-box">
+                    <div class="box-head"><span class="sec-tag">Section B</span><h2 class="section-title">Affairs in Interest</h2></div>
+                    <p class="section-sub">Pick up to 5 topics</p>
+                    <div class="box-pad">
+                        <div class="tile-grid" id="topicsGrid" data-mode="multi" data-max="5"></div>
+                    </div>
+                </section>
+
+                <!-- C: Industry -->
+                <section class="col-box">
+                    <div class="box-head"><span class="sec-tag">Section C</span><h2 class="section-title">Your Job and Industry</h2></div>
+                    <div class="box-pad">
+                        <div class="tile-grid" id="industryGrid" data-mode="single"></div>
+                    </div>
+                </section>
+
+                <!-- D: Fun & Recreation -->
+                <section class="col-box">
+                    <div class="box-head"><span class="sec-tag">Section D</span><h2 class="section-title">Fun &amp; Recreation</h2></div>
+                    <div class="box-pad">
+                        <div class="tile-grid" id="funGrid" data-mode="multi"></div>
+                    </div>
+                </section>
+
+                <!-- E: Follows (new) -->
+                <section class="col-box span2">
+                    <div class="box-head"><span class="sec-tag">Section E</span><h2 class="section-title">People &amp; Companies You Follow</h2></div>
+                    <p class="section-sub">Type a name and press Enter — founders, companies, teams, communities. Up to 5; each gets tracked in your paper.</p>
+                    <div class="box-pad">
+                        <div class="chips" id="followChips"></div>
+                        <input type="text" id="followInput" class="personal-input" placeholder="Add a person, company, or community…">
+                    </div>
+                </section>
+
+                <!-- F: Tone -->
+                <section class="col-box">
+                    <div class="box-head"><span class="sec-tag">Section F</span><h2 class="section-title">Tone</h2></div>
+                    <div class="box-pad">
+                        <div class="tile-grid tile-large" id="toneGrid" data-mode="single"></div>
+                    </div>
+                </section>
+
+                <!-- G: How You Like It Brewed -->
+                <section class="col-box span2">
+                    <div class="box-head"><span class="sec-tag">Section G</span><h2 class="section-title">How You Like It Brewed</h2></div>
+                    <p class="section-sub">These change the print itself — story depth, word count, data and imagery.</p>
+                    <div class="box-pad">
+                        <label class="field-label">Story depth</label>
+                        <div class="tile-grid tile-large" id="depthGrid" data-mode="single"></div>
+                        <label class="field-label block-label">Word count</label>
+                        <div class="tile-grid" id="lengthGrid" data-mode="single"></div>
+                        <label class="field-label block-label">Charts &amp; figures</label>
+                        <div class="tile-grid tile-large" id="visualsGrid" data-mode="single"></div>
+                        <label class="field-label block-label">Photos</label>
+                        <div class="tile-grid" id="photosGrid" data-mode="single"></div>
+                    </div>
+                </section>
+
+                <!-- H: When -->
+                <section class="col-box">
+                    <div class="box-head"><span class="sec-tag">Section H</span><h2 class="section-title">When Do You Read?</h2></div>
+                    <div class="box-pad">
+                        <div class="tile-grid tile-large" id="whenGrid" data-mode="single"></div>
+                    </div>
+                </section>
+
+                <!-- I: Keep It Out -->
+                <section class="col-box span3">
+                    <div class="box-head"><span class="sec-tag">Section I</span><h2 class="section-title">Keep It Out</h2></div>
+                    <div class="box-pad">
+                        <div class="tile-grid" id="keepOutGrid" data-mode="multi"></div>
+                    </div>
+                </section>
+
+                <!-- J: Phone Habit -->
+                <section class="col-box span2">
+                    <div class="box-head"><span class="sec-tag">Section J</span><h2 class="section-title">Your Phone Habit</h2></div>
+                    <div class="box-pad">
+                        <div class="tile-grid tile-large" id="phoneGrid" data-mode="single"></div>
+                    </div>
+                </section>
+
+                <!-- K: Special Dates -->
+                <section class="col-box">
+                    <div class="box-head"><span class="sec-tag">Section K</span><h2 class="section-title">Special Dates</h2></div>
+                    <p class="section-sub">We'll celebrate with you — gifts, ideas &amp; things to do in your city.</p>
+                    <div class="box-pad special-dates-grid">
+                        <div class="date-row">
+                            <input class="date-input" id="date0" placeholder="e.g. Jan 5">
+                            <input class="label-input" id="label0" placeholder="e.g. Anniversary">
+                        </div>
+                        <div class="date-row">
+                            <input class="date-input" id="date1" placeholder="e.g. Mar 22">
+                            <input class="label-input" id="label1" placeholder="e.g. Mom's Birthday">
+                        </div>
+                        <div class="date-row">
+                            <input class="date-input" id="date2" placeholder="e.g. Dec 10">
+                            <input class="label-input" id="label2" placeholder="e.g. Work Anniversary">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section L: games -->
+                <section class="col-box span3">
+                    <div class="box-head"><span class="sec-tag">Section L</span><h2 class="section-title">The Games Desk</h2></div>
+                    <p class="section-sub">Pick the puzzles you enjoy — three of them rotate on your back page every day.</p>
+                    <div class="box-pad">
+                        <div class="tile-grid" id="gamesGrid" data-mode="multi"></div>
+                    </div>
+                </section>
+
+                <!-- Notes + submit -->
+                <section class="col-box span3 notes-section">
+                    <div class="box-head"><span class="sec-tag">Letters Desk</span><h2 class="section-title">Anything Else?</h2></div>
+                    <div class="box-pad">
+                        <textarea id="openNotes" rows="3" placeholder="Anything else — what frustrates you about the news?"></textarea>
+                        <button id="buildProfileBtn" class="primary-btn">Build My Profile →</button>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+
+        <!-- PROFILE + COMPOSING ROOM + PRESS ROOM -->
+        <div class="sheet hidden" id="profileSection">
+
+            <header class="masthead-section">
+                <div class="mast-row">
+                    <div class="ear"><b>EST. 2026</b><br>Nº 001 · Daily<br>Printed for you</div>
+                    <h1 class="masthead">
+                        <span class="m-brewing">brewing</span><span class="m-dot">.</span><span class="m-affairs">affairs</span>
+                    </h1>
+                    <div class="ear ear-right"><b>The Editor's</b><br>File &amp; Press Room</div>
+                </div>
+            </header>
+
+            <div class="halftone" aria-hidden="true"></div>
+
+            <button type="button" id="backToIntake" class="back-link">← Back to the intake sheet</button>
+
+            <div class="profile-card doc-frame">
+                <h3 class="profile-title">The Editor's File</h3>
+                <p id="profileText" class="profile-text"></p>
+                <p class="chat-hint">Does this read right? Wire a correction to the editor:</p>
+                <div class="chat-row">
+                    <input type="text" id="chatInput" placeholder="e.g. Remove cricket, add more on startups…">
+                    <button id="chatSendBtn" class="send-btn">Send</button>
+                </div>
+            </div>
+
+            <hr class="cutline">
+
+            <!-- The Brew Dial: global reading depth -->
+            <div class="col-box depth-box">
+                <div class="box-head"><span class="sec-tag">The Brew Dial</span><h2 class="section-title">How Today's Paper Reads</h2></div>
+                <p class="section-sub">The default for every category. Want exceptions? Lock any category below.</p>
+                <div class="box-pad">
+                    <div class="tile-grid depth-trio" id="depthTrio"></div>
+                </div>
+            </div>
+
+            <!-- Composing Room -->
+            <div class="col-box composing-box">
+                <div class="box-head"><span class="sec-tag">The Composing Room</span><h2 class="section-title">Design Your Own Paper</h2></div>
+                <p class="section-sub">Drag the cards (or use ▲▼) to set the order your paper prints in. Click a card to lock how that category is written — Brief, Mix, or Detailed.</p>
+                <div class="box-pad">
+                    <div class="cr-board" id="crBoard"></div>
+                    <div class="cr-footer">
+                        <span class="cr-status" id="crStatus"></span>
+                        <button type="button" id="crReset" class="ghost-btn">Use the standard edition</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Press Room: layout + theme -->
+            <div class="col-box config-section">
+                <div class="box-head"><span class="sec-tag">The Press Room</span><h2 class="section-title">Choose Your Press Plate</h2></div>
+                <div class="box-pad">
+                    <p class="config-label">Select layout</p>
+                    <div class="layouts">
+                        <img src="static/layout_icons/layout_1.png" alt="Layout 1" class="layout-icon selected" data-layout="layout_1.html">
+                        <img src="static/layout_icons/layout_2.png" alt="Layout 2" class="layout-icon" data-layout="layout_2.html">
+                        <img src="static/layout_icons/layout_3.png" alt="Layout 3" class="layout-icon" data-layout="layout_3.html">
+                    </div>
+
+                    <p class="config-label ink-label">Select ink</p>
+                    <div class="themes">
+                        <div class="theme-swatch selected" data-theme="theme-white" title="White">
+                            <div class="swatch-circle swatch-white"></div>
+                            <span class="swatch-label">White</span>
+                        </div>
+                        <div class="theme-swatch" data-theme="theme-red" title="Red">
+                            <div class="swatch-circle swatch-red"></div>
+                            <span class="swatch-label">Red</span>
+                        </div>
+                        <div class="theme-swatch" data-theme="theme-sage" title="Sage Green">
+                            <div class="swatch-circle swatch-sage"></div>
+                            <span class="swatch-label">Sage Green</span>
+                        </div>
+                    </div>
+
+                    <button id="generateBtn" class="primary-btn generate-btn">Generate My Issue →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- LOADING -->
+        <div id="loading" class="hidden loading-wrap">
+            <div class="press-wheel" aria-hidden="true">✳</div>
+            <div class="press-title">The presses are running…</div>
+            <div id="loadingMessages"></div>
+            <div class="press-elapsed" id="loadingElapsed"></div>
+            <div class="press-note" id="loadingNote"></div>
+        </div>
+
+        <!-- RESULT: HOT OFF THE PRESS -->
+        <section id="newspaper" class="sheet hidden">
+            <header class="masthead-section">
+                <div class="mast-row">
+                    <div class="ear"><b>EST. 2026</b><br>Nº 001 · Daily</div>
+                    <h1 class="masthead">
+                        <span class="m-brewing">brewing</span><span class="m-dot">.</span><span class="m-affairs">affairs</span>
+                    </h1>
+                    <div class="ear ear-right"><b>Hot off</b><br>the press</div>
+                </div>
+                <div class="mast-tag">Your edition is ready — read it below, or take it to print</div>
+            </header>
+            <div class="halftone" aria-hidden="true"></div>
+            <button type="button" id="backToPress" class="back-link">← Back to the press room</button>
+            <div class="result-grid">
+                <div class="preview-frame">
+                    <img id="previewImg" alt="Front page of your issue" class="hidden">
+                    <div id="previewFallback" class="preview-fallback hidden">
+                        Your broadsheet is ready — open the PDF to read it.
+                    </div>
+                </div>
+                <div class="result-side">
+                    <h3 class="result-head">Edition Nº 001</h3>
+                    <p class="result-meta" id="resultMeta"></p>
+                    <ul class="result-facts">
+                        <li>Broadsheet · 350 × 500 mm</li>
+                        <li>Print-ready PDF</li>
+                        <li id="resultSections"></li>
+                    </ul>
+                    <p class="daily-note" id="dailyNote"></p>
+                    <a id="openBtn" class="primary-btn" href="#" target="_blank" rel="noopener">Open the full paper</a>
+                    <a id="downloadBtn" class="ghost-btn big block" href="#">Download PDF</a>
+                    <button id="printAnotherBtn" class="ghost-btn big block">Print another issue</button>
+                    <div id="pastIssues" class="past-issues hidden"></div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <footer class="app-footer">
+        brewing.affairs — brewed &amp; printed daily · est. 2026 · no feed, no noise
+    </footer>
+
+    <script>
+      // masthead date
+      const _d = new Date();
+      window.addEventListener('DOMContentLoaded', () => {
+        const day = _d.toLocaleDateString('en-US', { weekday: 'long' });
+        const date = _d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+        const dayEl = document.getElementById('mastDay');
+        const dateEl = document.getElementById('mastDate');
+        if (dayEl) dayEl.textContent = day;
+        if (dateEl) dateEl.textContent = date;
+      });
+    </script>
+    <script src="static/scripts.js"></script>
+</body>
+</html>
