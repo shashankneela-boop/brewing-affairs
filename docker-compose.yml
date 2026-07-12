@@ -1,0 +1,30 @@
+# Local/production runtime. `docker compose up` = portal on :3000/:8000.
+# The daily press is `docker compose run --rm daily` (cron/GitHub Actions
+# hits POST /run_daily instead once deployed).
+services:
+  api:
+    build: .
+    ports:
+      - "3000:3000"   # frontend + outputs
+      - "8000:8000"   # backend API
+    env_file: .env
+    environment:
+      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-http://localhost:3000}
+      - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-*}
+    volumes:
+      - ./brewing-affairs/profiles:/app/brewing-affairs/profiles
+      - ./brewing-affairs/outputs:/app/brewing-affairs/outputs
+      - tmp-cache:/app/.tmp
+
+  daily:
+    build: .
+    profiles: ["manual"]     # not started by `up`; run explicitly
+    command: python daily_run.py
+    env_file: .env
+    volumes:
+      - ./brewing-affairs/profiles:/app/brewing-affairs/profiles
+      - ./brewing-affairs/outputs:/app/brewing-affairs/outputs
+      - tmp-cache:/app/.tmp
+
+volumes:
+  tmp-cache:

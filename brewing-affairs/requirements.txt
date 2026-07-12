@@ -1,12 +1,21 @@
-langchain
-langgraph
-tavily-python
-BeautifulSoup4
-openai
+# web
 flask
-json5
 Flask-CORS
-langchain_openai
+itsdangerous
 python-dotenv
+
+# AI
+anthropic
+
+# news + market data
+requests
+feedparser
+pandas
+yfinance
+lxml
+
+# print engine
+reportlab
+Pillow
 pymupdf
 matplotlib

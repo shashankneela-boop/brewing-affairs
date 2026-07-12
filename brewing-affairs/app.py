@@ -1,3 +1,4 @@
+import os
 from multiprocessing import Process
 from pathlib import Path
 
@@ -11,7 +12,8 @@ from backend.server import backend_app
 # the local one is kept for backwards compat
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 load_dotenv()
-CORS(backend_app)
+# Lock CORS to the deployed frontend in production (e.g. https://brewing-affairs.vercel.app)
+CORS(backend_app, origins=os.getenv("FRONTEND_ORIGIN", "*"))
 
 
 frontend_app = Flask(__name__, static_folder='frontend')

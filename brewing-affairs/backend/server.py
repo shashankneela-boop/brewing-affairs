@@ -16,6 +16,9 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 
+# Where readers reach the portal (links in emails, PDF/preview URLs).
+PUBLIC_BASE = os.getenv("PUBLIC_BASE_URL", "http://localhost:3000").rstrip("/")
+
 backend_app = Flask(__name__)
 _claude = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
 
@@ -177,7 +180,7 @@ def send_issue_email(user: dict, pdf_path: Path, date_str: str) -> bool:
         f"Your paper for {date_str} is attached — brewed from your subscription "
         f"overnight.\n\nNo feed. No noise. Just your world, on paper.\n\n"
         f"To change what's in it, sign in and update your subscription:\n"
-        f"http://localhost:3000\n\n— the brewing.affairs press"
+        f"{PUBLIC_BASE}\n\n— the brewing.affairs press"
     )
     msg.add_attachment(pdf_path.read_bytes(), maintype="application",
                        subtype="pdf", filename=pdf_path.name)
@@ -203,8 +206,8 @@ def _issues_for(slug: str) -> list:
         png  = pdf.with_name(pdf.stem + "_p1.png")
         issues.append({
             "date":    date,
-            "path":    f"http://localhost:3000/outputs/{pdf.name}",
-            "preview": f"http://localhost:3000/outputs/{png.name}" if png.exists() else None,
+            "path":    f"{PUBLIC_BASE}/outputs/{pdf.name}",
+            "preview": f"{PUBLIC_BASE}/outputs/{png.name}" if png.exists() else None,
         })
     return issues
 
@@ -262,14 +265,14 @@ def _generate_issue_for(user: dict) -> dict:
         preview_name = pdf_name.replace(".pdf", "_p1.png")
         pix.save(str(pdf_dest.parent / preview_name))
         doc.close()
-        preview_url = f"http://localhost:3000/outputs/{preview_name}"
+        preview_url = f"{PUBLIC_BASE}/outputs/{preview_name}"
     except Exception as e:
         print(f"WARNING: preview render failed: {e}")
 
     _prune_issues(slug)
 
     return {
-        "path":     f"http://localhost:3000/outputs/{pdf_name}",
+        "path":     f"{PUBLIC_BASE}/outputs/{pdf_name}",
         "preview":  preview_url,
         "date":     date_str,
         "pdf_dest": str(pdf_dest),

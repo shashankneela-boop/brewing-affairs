@@ -580,7 +580,8 @@ function initComposingRoom() {
 // The saved profile lives on the server (profiles/user_*.json) — the daily
 // press reads it every morning. The browser only keeps the session token.
 
-const API = 'http://localhost:8000';
+// config.js (loaded before this file) sets window.BA_API per environment
+const API = window.BA_API || 'http://localhost:8000';
 const TOKEN_KEY = 'ba_token';
 
 function getToken() { return localStorage.getItem(TOKEN_KEY); }
