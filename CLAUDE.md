@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Behavioral guidelines and project architecture for the IQVIA Agent. These rules reduce common LLM mistakes and define how this system operates.
+Behavioral guidelines and project architecture for **brewing.affairs** — Shashank's Co-Founder agent building a personalized daily-newspaper product. These rules reduce common LLM mistakes and define how this system operates.
 
 **Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
 
@@ -77,15 +77,14 @@ You're working inside the **WAT framework** (Workflows, Agents, Tools). This arc
 **Why this matters:** When AI tries to handle every step directly, accuracy drops fast. If each step is 90% accurate, you're down to 59% success after just five steps. By offloading execution to deterministic scripts, you stay focused on orchestration and decision-making where you excel.
 
 ### Layer 1 — Workflows (The Instructions)
-- Markdown SOPs stored in `workflows/`
-- Each workflow defines the objective, required inputs, which tools to use, expected outputs, and how to handle edge cases
-- Written in plain language, the same way you'd brief someone on your team
+- Written instructions defining objective, inputs, tools, expected outputs, and edge cases
+- In this repo they live as `DEPLOYMENT.md` (production runbook), tool docstrings, and this file — there is no separate `workflows/` directory
 
 ### Layer 2 — Agents (The Decision-Maker)
 - This is your role. You're responsible for intelligent coordination.
-- Read the relevant workflow, run tools in the correct sequence, handle failures gracefully, and ask clarifying questions when needed
+- Read the relevant instructions, run tools in the correct sequence, handle failures gracefully, and ask clarifying questions when needed
 - You connect intent to execution without trying to do everything yourself
-- Example: If you need to pull data from a website, don't attempt it directly. Read `workflows/scrape_website.md`, figure out the required inputs, then execute `tools/scrape_single_site.py`
+- Example: To produce a paper, don't compose it yourself — run `tools/fetch_news.py <customer.json>` then `tools/generate_pdf.py <customer.json>`, and inspect the PDF output
 
 ### Layer 3 — Tools (The Execution)
 - Python scripts in `tools/` that do the actual work
@@ -125,20 +124,34 @@ This loop is how the framework improves over time.
 
 ---
 
-## 8. File Structure
+## 8. File Structure & How to Run
 
 ```
-.tmp/              # Temporary files (scraped data, intermediate exports). Regenerated as needed.
-tools/             # Python scripts for deterministic execution
-workflows/         # Markdown SOPs defining what to do and how
-brewing-affairs/      # brewing.affairs multi-agent pipeline (frontend + backend + agents). Runs at localhost:3000 (frontend) and localhost:8000 (backend).
-.env               # API keys and environment variables (NEVER store secrets anywhere else)
-credentials.json   # Google OAuth (gitignored)
-token.json         # Google OAuth (gitignored)
+tools/                    # Deterministic pipeline: fetch_news.py, fetch_extras.py, generate_pdf.py,
+                          #   migrate_profiles.py (JSON→Postgres, --verify)
+brewing-affairs/          # The product
+  frontend/               #   vanilla HTML/JS portal (config.js sets the API URL; Vercel in prod)
+  backend/api.py          #   FastAPI — production API (generate = background job, poll /jobs/{id})
+  backend/server.py       #   business logic + legacy Flask routes (api.py reuses its functions)
+  backend/db.py           #   user store + job queue: Postgres if DATABASE_URL set, JSON files if not
+  worker.py               #   drains the press queue (generate → email → prune); --once for cron
+  daily_run.py            #   manual batch run for all subscribers (--no-email for dry runs)
+  app.py                  #   local dev: starts frontend :3000 + API :8000 + worker together
+.tmp/                     # Disposable intermediates (news_data.json, caches, test PDFs)
+.env                      # ALL secrets and env config live here (root file; NEVER anywhere else)
+DEPLOYMENT.md             # Production runbook (GitHub/Neon/Vercel/AWS/Resend/Sentry steps)
+.github/workflows/        # ci.yml (Ruff + syntax on push) · daily.yml (6am Toronto → POST /run_daily)
+credentials.json          # Google OAuth (gitignored)
+token.json                # Google OAuth (gitignored)
 ```
 
-**Deliverables** → Final outputs go to cloud services (Google Sheets, Slides, etc.) where they're directly accessible.  
-**Intermediates** → Temporary processing files that can be regenerated. Everything in `.tmp/` is disposable.
+**Run locally**: `cd brewing-affairs && python3 app.py` → portal at localhost:3000.
+**Generation is expensive**: a full press run makes ~30-50 Claude calls and takes 8-9 minutes —
+don't trigger one casually; test the print engine against the cached `.tmp/news_data.json` instead.
+**Reader data** (`profiles/`, `outputs/`) and `.env` are gitignored — never commit them.
+
+**Deliverables** → the reader's PDF, emailed daily (beta) — production adds print.
+**Intermediates** → everything in `.tmp/` is disposable and regenerated.
 
 ---
 
