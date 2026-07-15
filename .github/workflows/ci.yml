@@ -19,3 +19,5 @@ jobs:
         run: python -m compileall -q tools brewing-affairs
       - name: Frontend JS syntax
         run: node --check brewing-affairs/frontend/static/scripts.js
+      - name: Docs reference guard
+        run: python3 tools/check_docs.py

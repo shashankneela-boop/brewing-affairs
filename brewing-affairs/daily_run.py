@@ -8,8 +8,9 @@ Usage:
   python3 daily_run.py            # generate + email everyone
   python3 daily_run.py --no-email # generate only (dry run / no SMTP yet)
 
-Schedule this daily (cron locally, trigger.dev in production — trigger.dev
-can also hit POST /run_daily with the X-Daily-Token header instead).
+In production, GitHub Actions (.github/workflows/daily.yml, 6am Toronto)
+POSTs /run_daily with the X-Daily-Token header instead — the worker drains
+one press job per subscriber. This script stays for manual/local batch runs.
 """
 import sys
 from pathlib import Path

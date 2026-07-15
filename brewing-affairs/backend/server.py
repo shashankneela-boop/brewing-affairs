@@ -114,10 +114,9 @@ def _slug(name: str) -> str:
 
 
 # ── AUTH & USER STORE ────────────────────────────────────────────────────────
-# One JSON file per subscriber: profiles/user_{slug}.json holding the login,
-# their raw intake answers (the daily pipeline's source of truth), and their
-# Composing Room order. The daily runner reads these — trigger.dev later
-# schedules that runner; nothing else changes.
+# The user store (backend/db.py) holds the login, the raw intake answers
+# (the daily pipeline's source of truth), and the Composing Room order.
+# GitHub Actions' daily.yml triggers the 6am press via POST /run_daily.
 
 def _secret() -> str:
     PROFILES_DIR.mkdir(exist_ok=True)
@@ -382,8 +381,9 @@ def generate_journal():
 
 def run_daily_all(send_email: bool = True) -> list:
     """Generate today's issue for every subscriber with a saved profile,
-    email it (beta delivery), prune the archive. trigger.dev's daily job
-    calls this — production swaps the email step for the print queue."""
+    email it (beta delivery), prune the archive. Used by the daily_run.py
+    CLI for manual batches; production's cron enqueues jobs via /run_daily
+    instead, and later swaps the email step for the print queue."""
     results = []
     for user in db.all_users():
         if not user.get("answers"):

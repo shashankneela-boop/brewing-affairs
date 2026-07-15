@@ -1,52 +1,47 @@
 # brewing.affairs
 
-brewing.affairs is a multi-agent pipeline that generates a personalized daily publication tailored to your topics and interests. Each issue is curated, written, critiqued, designed, and published entirely by AI — with your chosen layout and color theme.
+A personalized daily newspaper, printed as a broadsheet PDF and emailed to each
+reader every morning. No feed, no noise — each subscriber sets their profile once
+(countries, cities, topics, people they follow, reading style, puzzles) and the
+press does the rest, daily, until they change it.
 
-## Agent Pipeline
+## How it works
 
-Seven specialized agents run in sequence via LangGraph:
+```
+Reader → portal (vanilla JS, Vercel)
+       → FastAPI (backend/api.py) → press job queue (backend/db.py)
+       → worker.py picks up the job:
+           tools/fetch_news.py    — real news: RSS + NewsAPI + Google News (48 countries),
+                                    Claude-written digests at the reader's chosen depth
+           tools/fetch_extras.py  — weather, FX rates, sports scores (free APIs)
+           tools/generate_pdf.py  — the print engine: broadsheet layout, charts,
+                                    almanac, rotating games desk, journal back page
+       → PDF emailed to the reader + 3-day archive
+```
 
-1. **Search Agent** — Finds the latest and most relevant news via Tavily
-2. **Curator Agent** — Filters and selects the 5 most relevant sources per topic
-3. **Writer Agent** — Drafts a full article from the curated sources
-4. **Critique Agent** — Reviews the article and sends it back for revision if needed
-5. **Designer Agent** — Renders each article into an HTML page
-6. **Editor Agent** — Assembles all articles into the selected layout with color theme
-7. **Publisher Agent** — Saves the final issue as `journal.html`
+The pipeline is deliberately deterministic (see `../CLAUDE.md` — the WAT
+architecture): Claude handles the writing and orchestration decisions; plain
+Python scripts handle execution.
 
-## Getting Started
+## Run locally
 
-### Prerequisites
+```sh
+pip install -r requirements.txt
+# set keys in ../.env  (see ../.env.example — NEWSAPI_KEY + ANTHROPIC_API_KEY required)
+python3 app.py
+```
 
-- Tavily API Key — [Sign Up](https://tavily.com/)
-- Anthropic API Key — [Sign Up](https://console.anthropic.com/)
+Portal at `http://localhost:3000`, API at `:8000`, press worker included.
+A full press run makes ~30-50 Claude calls and takes 8-9 minutes.
 
-### Installation
-
-1. Install requirements
-   ```sh
-   pip install -r requirements.txt
-   ```
-2. Set your API keys in `.env`
-   ```
-   TAVILY_API_KEY=your_key
-   ANTHROPIC_API_KEY=your_key
-   ```
-3. Run the app
-   ```sh
-   python app.py
-   ```
-4. Open in browser: `http://localhost:3000/`
-
-## Themes
-
-Three color themes available at issue generation:
-- **B&W** — WSJ / Washington Post style
-- **Blue** — Toronto Star style
-- **Red** — Times of India style
+- User store: Postgres when `DATABASE_URL` is set (Neon in production), local
+  JSON files otherwise — no database needed for dev.
+- Daily press in production: GitHub Actions (`.github/workflows/daily.yml`)
+  POSTs `/run_daily` at 6am Toronto; the worker drains one job per subscriber.
+- Production setup: see `../DEPLOYMENT.md`.
 
 ## Notes
 
-- Frontend runs on port 3000, backend on port 8000
-- Claude (claude-sonnet-4-6) powers the curator, writer, and critique agents
-- Original pipeline architecture adapted from the open-source GPT-Newspaper project
+- Themes at generation: White, Red, Sage Green. Broadsheet 350×500 mm, print-ready.
+- Early scaffolding adapted from the open-source GPT-Newspaper project
+  (see LICENSE-gpt-newspaper).
