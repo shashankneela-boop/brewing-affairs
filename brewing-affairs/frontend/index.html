@@ -21,6 +21,7 @@
             <li class="step" data-step="4"><span class="step-n">04</span> Your Issue</li>
         </ol>
         <div class="app-user hidden" id="appUser">
+            <button type="button" id="myPageBtn" class="mypage-btn">My Page</button>
             <span id="userEmail"></span>
             <button type="button" id="signOutBtn" class="signout-btn">Sign out</button>
         </div>
@@ -352,6 +353,85 @@
         </div>
 
         <!-- RESULT: HOT OFF THE PRESS -->
+        <!-- MY PAGE — profile, wire desk, timeline, friends -->
+        <div class="sheet hidden" id="profilePage">
+            <header class="masthead-section">
+                <div class="mast-row">
+                    <div class="ear" id="ppEarLeft"><b>THE WIRE</b><br>Reader's Page</div>
+                    <h1 class="masthead">
+                        <span class="m-brewing">brewing</span><span class="m-dot">.</span><span class="m-affairs">affairs</span>
+                    </h1>
+                    <div class="ear ear-right" id="ppEarRight"><b>Member</b><br>since —</div>
+                </div>
+            </header>
+            <div class="halftone" aria-hidden="true"></div>
+            <button type="button" id="ppBack" class="back-link">← Back to the paper</button>
+
+            <div class="pp-grid">
+                <div class="pp-main">
+                    <!-- reader card -->
+                    <div class="col-box">
+                        <div class="box-head"><span class="sec-tag">The Byline</span><h2 class="section-title" id="ppName">—</h2></div>
+                        <div class="box-pad">
+                            <p class="pp-meta"><span id="ppLocation">—</span> · member since <span id="ppSince">—</span></p>
+                            <p class="pp-bio" id="ppBio"></p>
+                            <div id="ppOwnMeta" class="hidden">
+                                <input type="text" id="ppLocationInput" class="personal-input" placeholder="Your neighbourhood — e.g. North York, Toronto">
+                                <input type="text" id="ppBioInput" class="personal-input" placeholder="A line about you (prints under your byline someday)">
+                                <button type="button" id="ppSaveMeta" class="ghost-btn">Save</button>
+                            </div>
+                            <div id="ppRelation" class="hidden">
+                                <button type="button" id="ppAddFriend" class="primary-btn">Request friendship →</button>
+                                <span class="pp-rel-note" id="ppRelNote"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- wire desk: compose (own page only) -->
+                    <div class="col-box hidden" id="wireDesk">
+                        <div class="box-head"><span class="sec-tag">The Wire Desk</span><h2 class="section-title">Publish to Your Circle</h2></div>
+                        <p class="section-sub">Written today, printed in your friends' papers tomorrow morning — the paper reads it first.</p>
+                        <div class="box-pad">
+                            <div class="tile-grid" id="wireKind">
+                                <button type="button" class="tile selected" data-kind="thought">A Thought<span class="tile-sub">a letter to your circle · 120 words</span></button>
+                                <button type="button" class="tile" data-kind="classified">A Classified<span class="tile-sub">sell, seek, announce · 60 words</span></button>
+                            </div>
+                            <input type="text" id="wireTitle" class="personal-input" placeholder="Headline (optional) — e.g. Quantum theory & human consciousness">
+                            <textarea id="wireBody" rows="4" placeholder="Write your piece…"></textarea>
+                            <div class="wire-row">
+                                <input type="text" id="wirePrice" class="personal-input hidden" placeholder="Price — e.g. $9,500 OBO">
+                                <span class="wire-count" id="wireCount">0 / 120 words</span>
+                                <button type="button" id="wirePublish" class="primary-btn">Publish →</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- timeline -->
+                    <div class="col-box">
+                        <div class="box-head"><span class="sec-tag">The Record</span><h2 class="section-title">Published Pieces</h2></div>
+                        <div class="box-pad" id="ppTimeline"></div>
+                    </div>
+                </div>
+
+                <div class="pp-side">
+                    <div class="col-box hidden" id="ppRequestsBox">
+                        <div class="box-head"><span class="sec-tag">Front Desk</span><h2 class="section-title">Friend Requests</h2></div>
+                        <div class="box-pad" id="ppRequests"></div>
+                    </div>
+                    <div class="col-box">
+                        <div class="box-head"><span class="sec-tag">The Circle</span><h2 class="section-title">Friends</h2></div>
+                        <div class="box-pad">
+                            <div id="ppFriends"></div>
+                            <div class="add-friend-row hidden" id="ppAddRow">
+                                <input type="email" id="ppFriendEmail" class="personal-input" placeholder="friend@email.com">
+                                <button type="button" id="ppSendRequest" class="ghost-btn">Invite</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <section id="newspaper" class="sheet hidden">
             <header class="masthead-section">
                 <div class="mast-row">

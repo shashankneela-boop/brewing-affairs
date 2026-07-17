@@ -224,6 +224,22 @@ def _generate_issue_for(user: dict) -> dict:
         "section_depth": user.get("section_depth", {}),
     })
 
+    # The Community Wire: pieces published yesterday by this reader's circle
+    # print today — FROM YOUR CIRCLE page, right before Games/Journal.
+    date_str = datetime.now().strftime("%Y-%m-%d")
+    community = []
+    for p in db.posts_for_paper(user["email"], date_str):
+        author = db.load_user(p["email"]) or {}
+        community.append({
+            "kind":     p["kind"],
+            "title":    p.get("title") or "",
+            "body":     p["body"],
+            "price":    p.get("price"),
+            "author":   author.get("name") or p["email"].split("@")[0],
+            "location": author.get("location") or "",
+        })
+    customer["community"] = community
+
     customer_file = PROJECT_ROOT / ".tmp" / "customer.json"
     customer_file.parent.mkdir(exist_ok=True)
     customer_file.write_text(json.dumps(customer))

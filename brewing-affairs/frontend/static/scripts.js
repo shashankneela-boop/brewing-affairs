@@ -753,6 +753,235 @@ async function onGoogleCredential(resp) {
   }
 }
 
+// ── MY PAGE (the Community Wire: profile, publishing, friends) ────────────────
+
+let ppEmail   = null;       // whose page is on screen
+let wireKind  = 'thought';
+
+function hideAllSheets() {
+  ['authSection', 'intakeSection', 'profileSection', 'newspaper', 'profilePage']
+    .forEach(id => document.getElementById(id).classList.add('hidden'));
+}
+
+async function openProfile(email) {
+  try {
+    const res  = await fetch(`${API}/profile/${encodeURIComponent(email)}`, { headers: authHeaders() });
+    const data = await res.json();
+    if (!res.ok) { showNotice(data.error || 'That page is missing from the archive.'); return; }
+    ppEmail = email;
+    renderProfilePage(data);
+    hideAllSheets();
+    document.getElementById('profilePage').classList.remove('hidden');
+    window.scrollTo(0, 0);
+  } catch (err) {
+    console.error('Profile error:', err);
+    showNotice('The wire to the archive is down — is the press running?');
+  }
+}
+
+function renderProfilePage(data) {
+  const p    = data.profile;
+  const self = data.relationship === 'self';
+  document.getElementById('ppName').textContent     = p.name || p.email;
+  document.getElementById('ppLocation').textContent = p.location || 'location unlisted';
+  document.getElementById('ppSince').textContent    = p.member_since || '—';
+  document.getElementById('ppBio').textContent      = p.bio || '';
+  document.getElementById('ppEarRight').innerHTML   = `<b>Member</b><br>since ${p.member_since || '—'}`;
+  document.getElementById('ppEarLeft').innerHTML    =
+    `<b>THE WIRE</b><br>${self ? 'Your Page' : "Reader's Page"}`;
+
+  // own-page controls vs friendship button
+  document.getElementById('ppOwnMeta').classList.toggle('hidden', !self);
+  document.getElementById('wireDesk').classList.toggle('hidden', !self);
+  document.getElementById('ppAddRow').classList.toggle('hidden', !self);
+  if (self) {
+    document.getElementById('ppLocationInput').value = p.location || '';
+    document.getElementById('ppBioInput').value      = p.bio || '';
+  }
+  const rel = document.getElementById('ppRelation');
+  rel.classList.toggle('hidden', self);
+  if (!self) {
+    const btn  = document.getElementById('ppAddFriend');
+    const note = document.getElementById('ppRelNote');
+    btn.classList.toggle('hidden', data.relationship !== 'none');
+    note.textContent =
+      data.relationship === 'friends'     ? 'In your circle ✓' :
+      data.relationship === 'pending_out' ? 'Request sent — awaiting their nod.' :
+      data.relationship === 'pending_in'  ? 'They asked you — respond on your page.' : '';
+  }
+
+  // requests (own page only)
+  const reqBox = document.getElementById('ppRequestsBox');
+  reqBox.classList.toggle('hidden', !self || !data.requests.length);
+  const reqWrap = document.getElementById('ppRequests');
+  reqWrap.innerHTML = '';
+  (data.requests || []).forEach(r => {
+    const row = document.createElement('div');
+    row.className = 'pp-req';
+    row.innerHTML = `<span>${r.name || r.email}</span>
+      <span><button type="button" class="ghost-btn" data-acc="1">Accept</button>
+      <button type="button" class="ghost-btn" data-acc="0">Decline</button></span>`;
+    row.querySelectorAll('button').forEach(b => b.addEventListener('click', async () => {
+      await fetch(`${API}/friends/respond`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ email: r.email, accept: b.dataset.acc === '1' }),
+      });
+      openProfile(ppEmail);
+    }));
+    reqWrap.appendChild(row);
+  });
+
+  // friends
+  const frWrap = document.getElementById('ppFriends');
+  frWrap.innerHTML = data.friends.length ? '' :
+    '<p class="pp-empty">No friends in the circle yet.</p>';
+  data.friends.forEach(f => {
+    const a = document.createElement('button');
+    a.type = 'button';
+    a.className = 'pp-friend';
+    a.innerHTML = `${f.name || f.email}${f.location ? `<span class="tile-sub">${f.location}</span>` : ''}`;
+    a.addEventListener('click', () => openProfile(f.email));
+    frWrap.appendChild(a);
+  });
+
+  // timeline (paper-first: server only sends printed pieces of others)
+  const tl = document.getElementById('ppTimeline');
+  tl.innerHTML = data.timeline.length ? '' :
+    `<p class="pp-empty">${self ? 'Nothing published yet — the Wire Desk above awaits.' : 'Nothing in print yet.'}</p>`;
+  data.timeline.forEach(post => tl.appendChild(renderPost(post, data.relationship)));
+}
+
+function renderPost(post, relationship) {
+  const el = document.createElement('div');
+  el.className = 'pp-post' + (post.printed ? '' : ' pending');
+  const myEmail = document.getElementById('userEmail').textContent;
+  const liked   = (post.likes || []).includes(myEmail);
+  const kindTag = post.kind === 'classified' ? 'CLASSIFIED' : 'THOUGHT';
+  el.innerHTML = `
+    <div class="pp-post-head"><span class="cr-depth">${kindTag}</span>
+      <span class="pp-date">${post.printed
+        ? `ran in the ${post.print_date} edition`
+        : 'at the presses — prints tomorrow morning'}</span></div>
+    ${post.title ? `<h3 class="pp-post-title">${post.title}</h3>` : ''}
+    <p class="pp-post-body">${post.body}${post.price ? ` · <b>${post.price}</b>` : ''}</p>
+    ${post.printed ? `
+      <div class="pp-social">
+        <button type="button" class="pp-like${liked ? ' liked' : ''}">♥ ${(post.likes || []).length}</button>
+        <span class="pp-comment-count">${(post.comments || []).length} responses</span>
+      </div>
+      <div class="pp-comments">${(post.comments || []).map(c =>
+        `<p class="pp-comment"><b>${c.email.split('@')[0]}</b> ${c.body}</p>`).join('')}</div>
+      <div class="chat-row pp-comment-row">
+        <input type="text" placeholder="Respond to this piece…">
+        <button type="button" class="send-btn">Send</button>
+      </div>` : ''}`;
+
+  if (post.printed) {
+    el.querySelector('.pp-like').addEventListener('click', async () => {
+      const r = await fetch(`${API}/posts/${post.id}/like`, { method: 'POST', headers: authHeaders() });
+      if (r.ok) openProfile(ppEmail);
+      else showNotice((await r.json()).error || 'The wire refused that.');
+    });
+    const input = el.querySelector('.pp-comment-row input');
+    const send  = async () => {
+      if (!input.value.trim()) return;
+      const r = await fetch(`${API}/posts/${post.id}/comments`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ body: input.value.trim() }),
+      });
+      if (r.ok) openProfile(ppEmail);
+      else showNotice((await r.json()).error || 'The wire refused that.');
+    };
+    el.querySelector('.pp-comment-row .send-btn').addEventListener('click', send);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+  }
+  return el;
+}
+
+function initWireDesk() {
+  document.getElementById('myPageBtn').addEventListener('click', () =>
+    openProfile(document.getElementById('userEmail').textContent));
+  document.getElementById('ppBack').addEventListener('click', () => {
+    hideAllSheets();
+    document.getElementById('intakeSection').classList.remove('hidden');
+    setStep(1);
+    window.scrollTo(0, 0);
+  });
+
+  document.querySelectorAll('#wireKind .tile').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('#wireKind .tile').forEach(x => x.classList.remove('selected'));
+    t.classList.add('selected');
+    wireKind = t.dataset.kind;
+    document.getElementById('wirePrice').classList.toggle('hidden', wireKind !== 'classified');
+    updateWireCount();
+  }));
+  const body = document.getElementById('wireBody');
+  const updateWireCount = () => {
+    const cap = wireKind === 'classified' ? 60 : 120;
+    const n = body.value.trim() ? body.value.trim().split(/\s+/).length : 0;
+    const el = document.getElementById('wireCount');
+    el.textContent = `${n} / ${cap} words`;
+    el.classList.toggle('over', n > cap);
+  };
+  body.addEventListener('input', updateWireCount);
+
+  document.getElementById('wirePublish').addEventListener('click', async () => {
+    const payload = {
+      kind:  wireKind,
+      title: document.getElementById('wireTitle').value.trim(),
+      body:  body.value.trim(),
+      price: document.getElementById('wirePrice').value.trim(),
+    };
+    const r = await fetch(`${API}/posts`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(payload),
+    });
+    const data = await r.json();
+    if (!r.ok) { showNotice(data.error || 'The press rejected that piece.'); return; }
+    showNotice(data.note, 'info');
+    document.getElementById('wireTitle').value = '';
+    body.value = '';
+    document.getElementById('wirePrice').value = '';
+    updateWireCount();
+    openProfile(ppEmail);
+  });
+
+  document.getElementById('ppSaveMeta').addEventListener('click', async () => {
+    await fetch(`${API}/profile`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({
+        location: document.getElementById('ppLocationInput').value,
+        bio:      document.getElementById('ppBioInput').value,
+      }),
+    });
+    openProfile(ppEmail);
+  });
+
+  document.getElementById('ppSendRequest').addEventListener('click', async () => {
+    const email = document.getElementById('ppFriendEmail').value.trim();
+    if (!email) return;
+    const r = await fetch(`${API}/friends/request`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ email }),
+    });
+    const data = await r.json();
+    showNotice(r.ok ? 'Request sent — they\'ll see it on their page.' : data.error,
+               r.ok ? 'info' : undefined);
+    document.getElementById('ppFriendEmail').value = '';
+    if (r.ok) openProfile(ppEmail);
+  });
+
+  document.getElementById('ppAddFriend').addEventListener('click', async () => {
+    const r = await fetch(`${API}/friends/request`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ email: ppEmail }),
+    });
+    const data = await r.json();
+    if (!r.ok) showNotice(data.error);
+    openProfile(ppEmail);
+  });
+}
+
 async function trySession() {
   if (!getToken()) { showAuth(); return; }
   try {
@@ -801,6 +1030,7 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('signOutBtn').addEventListener('click', signOut);
   trySession();
   initGoogleSignIn();
+  initWireDesk();
 
   document.getElementById('buildProfileBtn').addEventListener('click', buildProfile);
   document.getElementById('chatSendBtn').addEventListener('click', sendChat);

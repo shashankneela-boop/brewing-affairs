@@ -189,6 +189,181 @@ def job_status(job_id: int, authorization: Optional[str] = Header(default=None))
             "error": job["error"], "result": job["result"]}
 
 
+# ── THE COMMUNITY WIRE — friends, publishing, profile pages ──────────────────
+# Paper-first rule: a published piece prints in the circle's papers on
+# print_date (the day after publishing) and only then appears on profiles.
+
+WORD_CAPS = {"thought": 120, "classified": 60}
+
+
+def _today() -> str:
+    from datetime import date
+    return date.today().isoformat()
+
+
+def _tomorrow() -> str:
+    from datetime import date, timedelta
+    return (date.today() + timedelta(days=1)).isoformat()
+
+
+def _relationship(me: str, other: str) -> str:
+    if me == other:
+        return "self"
+    if other in db.friends_of(me):
+        return "friends"
+    if me in db.pending_requests(other):
+        return "pending_out"
+    if other in db.pending_requests(me):
+        return "pending_in"
+    return "none"
+
+
+def _public_card(user: dict) -> dict:
+    return {"email": user["email"], "name": user.get("name", ""),
+            "location": user.get("location") or "",
+            "bio": user.get("bio") or "",
+            "member_since": (user.get("created") or "")[:10]}
+
+
+@app.get("/profile/{email}")
+def profile(email: str, authorization: Optional[str] = Header(default=None)):
+    me = _auth_user(authorization)
+    if not me:
+        return _err(401, "not signed in")
+    target = db.load_user(email.lower())
+    if not target:
+        return _err(404, "No subscriber at that address.")
+    rel = _relationship(me["email"], target["email"])
+    out = {"profile": _public_card(target), "relationship": rel,
+           "timeline": [], "friends": [], "requests": []}
+    if rel in ("self", "friends"):
+        today = _today()
+        posts = db.posts_by(target["email"], today, printed_only=(rel != "self"))
+        social = db.post_social([p["id"] for p in posts])
+        for p in posts:
+            p["printed"] = p["print_date"] <= today
+            p.update(social.get(p["id"], {"likes": [], "comments": []}))
+        out["timeline"] = posts
+        out["friends"] = [
+            _public_card(db.load_user(f) or {"email": f})
+            for f in db.friends_of(target["email"])]
+    if rel == "self":
+        out["requests"] = [
+            _public_card(db.load_user(r) or {"email": r})
+            for r in db.pending_requests(me["email"])]
+    return out
+
+
+@app.post("/profile")
+async def update_own_profile(request: Request,
+                             authorization: Optional[str] = Header(default=None)):
+    me = _auth_user(authorization)
+    if not me:
+        return _err(401, "not signed in")
+    data = await request.json()
+    me["location"] = (data.get("location") or "")[:80].strip()
+    me["bio"]      = (data.get("bio") or "")[:280].strip()
+    db.save_user(me)
+    return _public_card(me)
+
+
+@app.post("/friends/request")
+async def friend_request(request: Request,
+                         authorization: Optional[str] = Header(default=None)):
+    me = _auth_user(authorization)
+    if not me:
+        return _err(401, "not signed in")
+    data  = await request.json()
+    other = (data.get("email") or "").strip().lower()
+    if other == me["email"]:
+        return _err(400, "That's you — the friendliest reader we know.")
+    if not db.load_user(other):
+        return _err(404, "No subscriber at that address — invite them to sign up first.")
+    error = db.send_friend_request(me["email"], other)
+    if error:
+        return _err(409, error)
+    return {"ok": True}
+
+
+@app.post("/friends/respond")
+async def friend_respond(request: Request,
+                         authorization: Optional[str] = Header(default=None)):
+    me = _auth_user(authorization)
+    if not me:
+        return _err(401, "not signed in")
+    data = await request.json()
+    db.respond_friend_request(me["email"], (data.get("email") or "").lower(),
+                              bool(data.get("accept")))
+    return {"ok": True}
+
+
+@app.post("/posts")
+async def publish_post(request: Request,
+                       authorization: Optional[str] = Header(default=None)):
+    me = _auth_user(authorization)
+    if not me:
+        return _err(401, "not signed in")
+    data  = await request.json()
+    kind  = data.get("kind") if data.get("kind") in WORD_CAPS else "thought"
+    title = (data.get("title") or "").strip()[:90]
+    body  = (data.get("body") or "").strip()
+    price = (data.get("price") or "").strip()[:30] or None
+    if not body:
+        return _err(400, "The press can't print an empty page — write something.")
+    cap = WORD_CAPS[kind]
+    if len(body.split()) > cap:
+        return _err(400, f"Keep it under {cap} words — brevity is the soul of the wire.")
+    post_id = db.create_post(me["email"], kind, title, body, price,
+                             created=_today(), print_date=_tomorrow())
+    return {"id": post_id, "print_date": _tomorrow(),
+            "note": "At the presses — it prints in your circle's papers tomorrow morning."}
+
+
+@app.delete("/posts/{post_id}")
+def retract_post(post_id: int, authorization: Optional[str] = Header(default=None)):
+    me = _auth_user(authorization)
+    if not me:
+        return _err(401, "not signed in")
+    if not db.delete_post(me["email"], post_id, _today()):
+        return _err(409, "Too late — that piece has already gone to print.")
+    return {"ok": True}
+
+
+def _can_engage(me_email: str, post) -> bool:
+    """Likes/comments: the author and their accepted friends, printed posts only."""
+    if not post or post["print_date"] > _today():
+        return False
+    return me_email == post["email"] or me_email in db.friends_of(post["email"])
+
+
+@app.post("/posts/{post_id}/like")
+def like_post(post_id: int, authorization: Optional[str] = Header(default=None)):
+    me = _auth_user(authorization)
+    if not me:
+        return _err(401, "not signed in")
+    post = db.get_post(post_id)
+    if not _can_engage(me["email"], post):
+        return _err(403, "Only the author's circle can respond, once it has printed.")
+    return {"liked": db.toggle_like(post_id, me["email"])}
+
+
+@app.post("/posts/{post_id}/comments")
+async def comment_post(post_id: int, request: Request,
+                       authorization: Optional[str] = Header(default=None)):
+    me = _auth_user(authorization)
+    if not me:
+        return _err(401, "not signed in")
+    post = db.get_post(post_id)
+    if not _can_engage(me["email"], post):
+        return _err(403, "Only the author's circle can respond, once it has printed.")
+    data = await request.json()
+    body = (data.get("body") or "").strip()[:500]
+    if not body:
+        return _err(400, "An empty comment says nothing at all.")
+    cid = db.add_comment(post_id, me["email"], body)
+    return {"id": cid, "email": me["email"], "body": body}
+
+
 @app.post("/run_daily")
 def run_daily(x_daily_token: Optional[str] = Header(default=None)):
     token = os.getenv("DAILY_TOKEN")

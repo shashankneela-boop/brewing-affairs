@@ -2,6 +2,12 @@
 
 Behavioral guidelines and project architecture for **brewing.affairs** — Shashank's Co-Founder agent building a personalized daily-newspaper product. These rules reduce common LLM mistakes and define how this system operates.
 
+**The end goal:** this software layer exists to publish and distribute **physical newspapers** to
+customers. The emailed PDF is the beta delivery; printing + geographic distribution is the
+destination. The community layer (friends, published thoughts, classifieds — and later
+neighborhood/region-targeted ads, the historic revenue engine of newspapers) feeds that print
+business. Design decisions should serve that end state.
+
 **Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
 
 ---
@@ -150,7 +156,8 @@ token.json                # Google OAuth (gitignored)
 don't trigger one casually; test the print engine against the cached `.tmp/news_data.json` instead.
 **Reader data** (`profiles/`, `outputs/`) and `.env` are gitignored — never commit them.
 
-**Deliverables** → the reader's PDF, emailed daily (beta) — production adds print.
+**Deliverables** → the reader's PDF, emailed daily (beta). Production = the PHYSICAL paper,
+printed and distributed to customers — every layer here builds toward that.
 **Intermediates** → everything in `.tmp/` is disposable and regenerated.
 
 ---

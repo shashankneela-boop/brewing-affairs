@@ -1139,6 +1139,77 @@ def quote_box(styles: dict, width: float = None) -> Table:
     ], width or COL_W)
 
 
+# ── FROM YOUR CIRCLE (friends' published thoughts & classifieds) ─────────────
+
+def build_community_page(story: list, community: list, styles: dict):
+    """The community wire: thoughts print as letters with author bylines,
+    classifieds in a boxed column — the paper is the first place a published
+    piece appears (paper-first), the day after it was written."""
+    story.append(NextPageTemplate("feature"))
+    story.append(PageBreak())
+
+    letter_body = ParagraphStyle(
+        "circle_body", parent=styles["body"], fontSize=10.5, leading=14,
+        spaceAfter=1.5*mm)
+    letter_by = ParagraphStyle(
+        "circle_by", parent=styles["byline"], fontSize=9, spaceBefore=0.5*mm,
+        spaceAfter=4*mm, alignment=TA_RIGHT)
+    ad_head = ParagraphStyle(
+        "circle_ad_head", fontName="Times-Bold", fontSize=10, leading=12,
+        textColor=BLACK, spaceAfter=1*mm)
+    ad_body = ParagraphStyle(
+        "circle_ad_body", parent=styles["body_sm"], spaceAfter=3*mm)
+
+    def _byline(p):
+        loc = f", {p['location']}" if p.get("location") else ""
+        return f"— {p['author']}{loc}"
+
+    thoughts    = [p for p in community if p["kind"] != "classified"]
+    classifieds = [p for p in community if p["kind"] == "classified"]
+
+    letters = []
+    for p in thoughts:
+        if p.get("title"):
+            letters.append(Paragraph(p["title"].upper(), styles["headline_sm"]))
+        letters.append(Paragraph(p["body"], letter_body))
+        letters.append(Paragraph(_byline(p), letter_by))
+    if not letters:
+        letters = [Paragraph("No letters today — the wire waits for your circle.",
+                             styles["games_instruction"])]
+
+    ads = [Paragraph("THE CLASSIFIEDS", styles["games_header"]),
+           Paragraph("From your circle — enquire directly.",
+                     styles["games_instruction"]),
+           Spacer(1, 1.5*mm)]
+    for p in classifieds:
+        head = p.get("title") or p["body"].split(".")[0]
+        if p.get("price"):
+            head = f"{head}  ·  {p['price']}"
+        ads.append(Paragraph(head.upper(), ad_head))
+        ads.append(Paragraph(f"{p['body']} {_byline(p)}", ad_body))
+    if not classifieds:
+        ads.append(Paragraph("Nothing for sale today.", styles["games_instruction"]))
+
+    story.append(rule(thickness=1.5))
+    story.append(Paragraph("FROM YOUR CIRCLE", styles["section_flag"]))
+    story.append(rule(thickness=0.4))
+    story.append(Paragraph(
+        "Published by your friends — written yesterday, printed this morning.",
+        styles["games_instruction"]))
+    story.append(Spacer(1, 3*mm))
+
+    left_w  = CONTENT_W * 2 / 3
+    right_w = CONTENT_W - left_w
+    layout = Table([[letters, _boxed(ads, right_w - 6*mm)]],
+                   colWidths=[left_w, right_w], hAlign="LEFT")
+    layout.setStyle(TableStyle([
+        ("VALIGN",       (0, 0), (-1, -1), "TOP"),
+        ("RIGHTPADDING", (0, 0), (0, -1),  8*mm),
+        ("TOPPADDING",   (0, 0), (-1, -1), 0),
+    ]))
+    story.append(layout)
+
+
 # ── BACK PAGE (puzzles above the journal tearout) ────────────────────────────
 
 def build_back_page(story: list, articles: dict, styles: dict,
@@ -1422,6 +1493,11 @@ def build_story(news: dict, styles: dict, customer: dict = None) -> list:
         story.append(NextPageTemplate("feature"))
         story.append(PageBreak())
         build_occasion_section(story, occasion, styles)
+
+    # FROM YOUR CIRCLE — friends' published thoughts & classifieds, the last
+    # content page before Games/Journal. Absent when nobody published.
+    if customer.get("community"):
+        build_community_page(story, customer["community"], styles)
 
     # BACK PAGE — puzzles on top, journal tearout fills the rest.
     build_back_page(story, arts, styles, customer, news.get("games_content") or {})

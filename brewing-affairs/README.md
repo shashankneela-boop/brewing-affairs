@@ -42,6 +42,15 @@ A full press run makes ~30-50 Claude calls and takes 8-9 minutes.
   POSTs `/run_daily` at 6am Toronto; the worker drains one job per subscriber.
 - Production setup: see `../DEPLOYMENT.md`.
 
+## Where this is going
+
+The emailed PDF is the beta. The end goal is **physical distribution**: this software layer
+prepares each customer's paper for real printing and delivery. The community layer — friends,
+published thoughts, classifieds on the Circle page — grows into neighborhood communities and
+region-targeted ads (with, say, 500 customers, ~25 cluster in one area like North York — the
+geographic density that makes print distribution and local ads work), rebuilding the classic
+newspaper revenue model inside a personal paper.
+
 ## Notes
 
 - Themes at generation: White, Red, Sage Green. Broadsheet 350×500 mm, print-ready.
