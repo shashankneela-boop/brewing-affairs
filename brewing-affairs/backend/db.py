@@ -23,7 +23,7 @@ _SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
     email          text PRIMARY KEY,
     name           text NOT NULL DEFAULT '',
-    password_hash  text NOT NULL,
+    password_hash  text,               -- NULL = Google-only subscriber
     created        text NOT NULL DEFAULT '',
     answers        jsonb,
     notes          text NOT NULL DEFAULT '',

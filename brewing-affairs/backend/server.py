@@ -310,6 +310,8 @@ def login():
     email    = (data.get("email") or "").strip().lower()
     password = data.get("password") or ""
     user = _load_user(email)
+    if user and not user.get("password_hash"):
+        return jsonify({"error": "That subscription signs in with Google — use the Google button."}), 401
     if not user or not check_password_hash(user["password_hash"], password):
         return jsonify({"error": "Wrong email or password — the front desk can't find that subscription."}), 401
     return jsonify({

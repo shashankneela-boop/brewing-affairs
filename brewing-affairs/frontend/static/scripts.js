@@ -719,6 +719,40 @@ async function submitAuth() {
   }
 }
 
+// ── SIGN IN WITH GOOGLE (optional — hidden unless BA_GOOGLE_CLIENT_ID is set) ──
+
+function initGoogleSignIn(attempt = 0) {
+  const clientId = window.BA_GOOGLE_CLIENT_ID;
+  if (!clientId) return;                       // feature off — button stays hidden
+  if (!window.google?.accounts?.id) {          // GIS script still loading
+    if (attempt < 20) setTimeout(() => initGoogleSignIn(attempt + 1), 250);
+    return;
+  }
+  google.accounts.id.initialize({ client_id: clientId, callback: onGoogleCredential });
+  google.accounts.id.renderButton(document.getElementById('gsiButton'), {
+    theme: 'outline', size: 'large', text: 'continue_with', width: 280,
+  });
+  document.getElementById('authDivider').classList.remove('hidden');
+  document.getElementById('gsiButton').classList.remove('hidden');
+}
+
+async function onGoogleCredential(resp) {
+  try {
+    const res  = await fetch(`${API}/auth/google`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ credential: resp.credential }),
+    });
+    const data = await res.json();
+    if (!res.ok) { showNotice(data.error || 'Google sign-in failed at the front desk.'); return; }
+    setToken(data.token);
+    enterPortal(data);
+  } catch (err) {
+    console.error('Google auth error:', err);
+    showNotice('The front desk is unreachable — is the press (backend) running?');
+  }
+}
+
 async function trySession() {
   if (!getToken()) { showAuth(); return; }
   try {
@@ -766,6 +800,7 @@ window.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('signOutBtn').addEventListener('click', signOut);
   trySession();
+  initGoogleSignIn();
 
   document.getElementById('buildProfileBtn').addEventListener('click', buildProfile);
   document.getElementById('chatSendBtn').addEventListener('click', sendChat);

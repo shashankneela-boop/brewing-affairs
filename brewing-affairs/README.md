@@ -36,6 +36,8 @@ A full press run makes ~30-50 Claude calls and takes 8-9 minutes.
 
 - User store: Postgres when `DATABASE_URL` is set (Neon in production), local
   JSON files otherwise — no database needed for dev.
+- Sign-in: email + password, plus optional one-click "Sign in with Google"
+  (set `GOOGLE_CLIENT_ID` — see `../DEPLOYMENT.md`).
 - Daily press in production: GitHub Actions (`.github/workflows/daily.yml`)
   POSTs `/run_daily` at 6am Toronto; the worker drains one job per subscriber.
 - Production setup: see `../DEPLOYMENT.md`.

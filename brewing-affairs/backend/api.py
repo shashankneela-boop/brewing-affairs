@@ -40,6 +40,24 @@ def _auth_user(authorization: Optional[str]):
     return db.load_user(email)
 
 
+def _session_payload(user: dict, with_token: bool = True) -> dict:
+    """The signed-in response shape the portal's enterPortal() expects."""
+    out = {
+        "email":         user["email"],
+        "name":          user.get("name", ""),
+        "answers":       user.get("answers"),
+        "notes":         user.get("notes", ""),
+        "section_order": user.get("section_order") or [],
+        "page_plan":     user.get("page_plan") or [],
+        "section_depth": user.get("section_depth") or {},
+        "custom_order":  user.get("custom_order", False),
+        "issues":        core._issues_for(db.email_slug(user["email"])),
+    }
+    if with_token:
+        out["token"] = core._tokens.dumps(user["email"])
+    return out
+
+
 @app.get("/")
 def index():
     return {"status": "Running", "store": db.BACKEND}
@@ -81,20 +99,11 @@ async def login(request: Request):
     password = data.get("password") or ""
     from werkzeug.security import check_password_hash
     user = db.load_user(email)
+    if user and not user.get("password_hash"):
+        return _err(401, "That subscription signs in with Google — use the Google button.")
     if not user or not check_password_hash(user["password_hash"], password):
         return _err(401, "Wrong email or password — the front desk can't find that subscription.")
-    return {
-        "token":         core._tokens.dumps(email),
-        "email":         email,
-        "name":          user.get("name", ""),
-        "answers":       user.get("answers"),
-        "notes":         user.get("notes", ""),
-        "section_order": user.get("section_order") or [],
-        "page_plan":     user.get("page_plan") or [],
-        "section_depth": user.get("section_depth") or {},
-        "custom_order":  user.get("custom_order", False),
-        "issues":        core._issues_for(db.email_slug(email)),
-    }
+    return _session_payload(user)
 
 
 @app.get("/me")
@@ -102,17 +111,42 @@ def me(authorization: Optional[str] = Header(default=None)):
     user = _auth_user(authorization)
     if not user:
         return _err(401, "not signed in")
-    return {
-        "email":         user["email"],
-        "name":          user.get("name", ""),
-        "answers":       user.get("answers"),
-        "notes":         user.get("notes", ""),
-        "section_order": user.get("section_order") or [],
-        "page_plan":     user.get("page_plan") or [],
-        "section_depth": user.get("section_depth") or {},
-        "custom_order":  user.get("custom_order", False),
-        "issues":        core._issues_for(db.email_slug(user["email"])),
-    }
+    return _session_payload(user, with_token=False)
+
+
+@app.post("/auth/google")
+async def auth_google(request: Request):
+    """Sign in with Google: verify the GIS ID token, find-or-create the
+    reader, return the same session payload as /login."""
+    client_id = os.getenv("GOOGLE_CLIENT_ID")
+    if not client_id:
+        return _err(503, "Google sign-in isn't switched on for this press yet.")
+    data = await request.json()
+    credential = data.get("credential") or ""
+    try:
+        from google.auth.transport import requests as g_requests
+        from google.oauth2 import id_token as g_id_token
+        claims = g_id_token.verify_oauth2_token(
+            credential, g_requests.Request(), client_id)
+    except Exception:
+        return _err(401, "Google couldn't vouch for that sign-in — try again.")
+    if not claims.get("email") or not claims.get("email_verified"):
+        return _err(401, "That Google account has no verified email.")
+
+    email = claims["email"].strip().lower()
+    user = db.load_user(email)
+    if not user:
+        from datetime import datetime
+        user = {
+            "email": email,
+            "name": (claims.get("name") or email.split("@")[0]).strip(),
+            "password_hash": None,          # Google-only subscriber
+            "created": datetime.now().isoformat(),
+            "answers": None, "notes": "", "section_order": [],
+            "page_plan": [], "section_depth": {}, "custom_order": False,
+        }
+        db.save_user(user)
+    return _session_payload(user)
 
 
 @app.post("/create_profile")

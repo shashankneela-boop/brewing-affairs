@@ -64,6 +64,8 @@
                         <input type="password" id="authPassword" class="personal-input" placeholder="••••••••" autocomplete="current-password">
                     </div>
                     <button id="authBtn" class="primary-btn">Sign in →</button>
+                    <div class="auth-divider hidden" id="authDivider"><span>— or —</span></div>
+                    <div id="gsiButton" class="gsi-wrap hidden"></div>
                     <p class="auth-toggle">
                         <span id="authToggleText">New reader?</span>
                         <a href="#" id="authToggleLink">Start your subscription</a>
@@ -404,6 +406,7 @@
         if (dateEl) dateEl.textContent = date;
       });
     </script>
+    <script src="https://accounts.google.com/gsi/client" async></script>
     <script src="config.js"></script>
     <script src="static/scripts.js"></script>
 </body>

@@ -59,7 +59,19 @@ What remains are the account steps only you can do. In order:
    (Custom from-address needs a domain later; onboarding@resend.dev works for beta.)
 2. Test: `python3 brewing-affairs/daily_run.py` → your issue lands in your inbox.
 
-## 6. Sentry (10 min, free)
+## 6. "Sign in with Google" (10 min, free — code already shipped)
+1. console.cloud.google.com → new project (or reuse one) → APIs & Services →
+   OAuth consent screen: External, app name `brewing.affairs`, your email.
+2. Credentials → Create credentials → OAuth Client ID → **Web application**:
+   - Authorized JavaScript origins: `http://localhost:3000` + your Vercel URL
+     (no redirect URIs needed — the button uses Google Identity Services).
+3. Copy the Client ID (ends `.apps.googleusercontent.com`) into BOTH:
+   - `.env` → `GOOGLE_CLIENT_ID=…` (backend verifies tokens against it)
+   - `frontend/config.js` → `window.BA_GOOGLE_CLIENT_ID = '…'` (renders the button)
+4. Restart → the "— or — Continue with Google" button appears on the Front Desk.
+   Until then the button simply stays hidden; email+password keeps working.
+
+## 7. Sentry (10 min, free)
 1. sentry.io → new project (Python) → copy DSN → `SENTRY_DSN=` in `.env`.
 2. Ask Claude to wire the SDK into `backend/api.py` + `worker.py` (2 lines each)
    and the JS snippet into `index.html` — left out until you have the DSN.

@@ -543,6 +543,17 @@ textarea:focus { border-color: var(--stamp); }
 }
 .cr-card.lead .cr-lock.locked { background: var(--paper); color: var(--ink); border-color: var(--paper); }
 
+/* sign in with Google */
+.auth-divider {
+  text-align: center;
+  font-family: var(--face-type);
+  font-size: 10px;
+  letter-spacing: .2em;
+  color: var(--sepia);
+  margin: 14px 0 10px;
+}
+.gsi-wrap { display: flex; justify-content: center; }
+
 /* back-and-forth between screens */
 .back-link {
   display: inline-block;

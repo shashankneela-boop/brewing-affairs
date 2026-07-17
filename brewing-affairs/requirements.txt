@@ -10,6 +10,9 @@ werkzeug
 # AI
 anthropic
 
+# auth
+google-auth   # verifies "Sign in with Google" ID tokens
+
 # database (Postgres when DATABASE_URL is set; JSON files otherwise)
 psycopg[binary]
 
