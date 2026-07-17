@@ -251,6 +251,8 @@ def profile(email: str, authorization: Optional[str] = Header(default=None)):
         out["requests"] = [
             _public_card(db.load_user(r) or {"email": r})
             for r in db.pending_requests(me["email"])]
+        # delivery address is private — the owner's eyes only, never in cards
+        out["address"] = target.get("address") or {}
     return out
 
 
@@ -263,6 +265,17 @@ async def update_own_profile(request: Request,
     data = await request.json()
     me["location"] = (data.get("location") or "")[:80].strip()
     me["bio"]      = (data.get("bio") or "")[:280].strip()
+    # delivery address (physical paper, production): stored, never shown to others
+    addr = data.get("address") or {}
+    me["address"] = {
+        "street":  (addr.get("street") or "")[:120].strip(),
+        "city":    (addr.get("city") or "")[:60].strip(),
+        "region":  (addr.get("region") or "")[:60].strip(),
+        "postal":  (addr.get("postal") or "")[:15].strip(),
+        "country": (addr.get("country") or "")[:60].strip(),
+        "lat":     addr.get("lat"),
+        "lon":     addr.get("lon"),
+    }
     db.save_user(me)
     return _public_card(me)
 

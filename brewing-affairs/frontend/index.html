@@ -376,9 +376,24 @@
                             <p class="pp-meta"><span id="ppLocation">—</span> · member since <span id="ppSince">—</span></p>
                             <p class="pp-bio" id="ppBio"></p>
                             <div id="ppOwnMeta" class="hidden">
-                                <input type="text" id="ppLocationInput" class="personal-input" placeholder="Your neighbourhood — e.g. North York, Toronto">
+                                <div class="loc-row">
+                                    <input type="text" id="ppLocationInput" class="personal-input" list="locSuggest"
+                                           placeholder="Your neighbourhood — e.g. North York, Toronto" autocomplete="off">
+                                    <datalist id="locSuggest"></datalist>
+                                    <button type="button" id="ppGeoBtn" class="ghost-btn" title="Detect my location">📍 Use my location</button>
+                                </div>
                                 <input type="text" id="ppBioInput" class="personal-input" placeholder="A line about you (prints under your byline someday)">
+                                <p class="pp-addr-note">Delivery address — private, only you see it. Used when the physical paper starts landing on doorsteps.</p>
+                                <input type="text" id="addrStreet" class="personal-input" placeholder="Street address — e.g. 12 Empress Ave, Unit 804">
+                                <div class="addr-row">
+                                    <input type="text" id="addrCity" class="personal-input" placeholder="City">
+                                    <input type="text" id="addrRegion" class="personal-input" placeholder="Province/State">
+                                    <input type="text" id="addrPostal" class="personal-input" placeholder="Postal code">
+                                </div>
+                                <input type="text" id="addrCountry" class="personal-input" placeholder="Country">
+                                <input type="hidden" id="addrLat"><input type="hidden" id="addrLon">
                                 <button type="button" id="ppSaveMeta" class="ghost-btn">Save</button>
+                                <span class="pp-geo-status" id="ppGeoStatus"></span>
                             </div>
                             <div id="ppRelation" class="hidden">
                                 <button type="button" id="ppAddFriend" class="primary-btn">Request friendship →</button>

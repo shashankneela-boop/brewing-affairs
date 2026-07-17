@@ -31,8 +31,10 @@ CREATE TABLE IF NOT EXISTS users (
     page_plan      jsonb NOT NULL DEFAULT '[]',
     section_depth  jsonb NOT NULL DEFAULT '{}',
     custom_order   boolean NOT NULL DEFAULT false,
-    location       text NOT NULL DEFAULT '',    -- free text now; region targeting later
-    bio            text NOT NULL DEFAULT ''
+    location       text NOT NULL DEFAULT '',    -- display label (bylines, targeting)
+    bio            text NOT NULL DEFAULT '',
+    address        jsonb NOT NULL DEFAULT '{}'  -- delivery address for the physical paper:
+                                                -- {street, city, region, postal, country, lat, lon}
 );
 CREATE TABLE IF NOT EXISTS issues (
     email    text NOT NULL REFERENCES users(email) ON DELETE CASCADE,
@@ -86,7 +88,7 @@ CREATE TABLE IF NOT EXISTS post_comments (
 
 _USER_COLS = ("email", "name", "password_hash", "created", "answers", "notes",
               "section_order", "page_plan", "section_depth", "custom_order",
-              "location", "bio")
+              "location", "bio", "address")
 
 
 def _slug(name: str) -> str:
@@ -130,10 +132,10 @@ class _Postgres:
         vals = []
         for c in _USER_COLS:
             v = user.get(c)
-            if c in ("answers", "section_order", "page_plan", "section_depth"):
+            if c in ("answers", "section_order", "page_plan", "section_depth", "address"):
                 if v is None:
                     v = ([] if c in ("section_order", "page_plan") else
-                         {} if c == "section_depth" else None)
+                         {} if c in ("section_depth", "address") else None)
                 v = self._Jsonb(v) if v is not None else None
             elif c in ("name", "created", "notes", "location", "bio") and v is None:
                 v = ""

@@ -588,6 +588,27 @@ textarea:focus { border-color: var(--stamp); }
 }
 .pp-bio { font-size: 13px; margin-bottom: 8px; }
 #ppOwnMeta input { margin-bottom: 8px; }
+.loc-row { display: flex; gap: 8px; align-items: center; }
+.loc-row input { flex: 1; }
+.loc-row .ghost-btn { white-space: nowrap; }
+.addr-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.addr-row input { flex: 1; min-width: 110px; }
+.pp-addr-note {
+  font-family: var(--face-type);
+  font-size: 10px;
+  letter-spacing: .06em;
+  color: var(--sepia);
+  margin: 12px 0 4px;
+  border-top: 1px dashed var(--paper-dk);
+  padding-top: 8px;
+}
+#ppOwnMeta input { margin-bottom: 8px; }
+.pp-geo-status {
+  font-family: var(--face-type);
+  font-size: 10px;
+  color: var(--sepia);
+  margin-left: 10px;
+}
 .pp-rel-note {
   font-family: var(--face-type);
   font-size: 11px;

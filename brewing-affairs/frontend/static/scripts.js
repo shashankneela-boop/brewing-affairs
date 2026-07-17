@@ -797,6 +797,15 @@ function renderProfilePage(data) {
   if (self) {
     document.getElementById('ppLocationInput').value = p.location || '';
     document.getElementById('ppBioInput').value      = p.bio || '';
+    const a = data.address || {};
+    document.getElementById('addrStreet').value  = a.street || '';
+    document.getElementById('addrCity').value    = a.city || '';
+    document.getElementById('addrRegion').value  = a.region || '';
+    document.getElementById('addrPostal').value  = a.postal || '';
+    document.getElementById('addrCountry').value = a.country || '';
+    document.getElementById('addrLat').value     = a.lat ?? '';
+    document.getElementById('addrLon').value     = a.lon ?? '';
+    document.getElementById('ppGeoStatus').textContent = '';
   }
   const rel = document.getElementById('ppRelation');
   rel.classList.toggle('hidden', self);
@@ -952,9 +961,74 @@ function initWireDesk() {
       body: JSON.stringify({
         location: document.getElementById('ppLocationInput').value,
         bio:      document.getElementById('ppBioInput').value,
+        address: {
+          street:  document.getElementById('addrStreet').value,
+          city:    document.getElementById('addrCity').value,
+          region:  document.getElementById('addrRegion').value,
+          postal:  document.getElementById('addrPostal').value,
+          country: document.getElementById('addrCountry').value,
+          lat: parseFloat(document.getElementById('addrLat').value) || null,
+          lon: parseFloat(document.getElementById('addrLon').value) || null,
+        },
       }),
     });
+    showNotice('Filed with the front desk — your details are on record.', 'info');
     openProfile(ppEmail);
+  });
+
+  // 📍 auto-detect: browser geolocation → OpenStreetMap reverse geocode.
+  // Free, keyless; the address stays private to the reader.
+  document.getElementById('ppGeoBtn').addEventListener('click', () => {
+    const status = document.getElementById('ppGeoStatus');
+    if (!navigator.geolocation) { status.textContent = 'This browser keeps its whereabouts secret.'; return; }
+    status.textContent = 'Locating…';
+    navigator.geolocation.getCurrentPosition(async pos => {
+      const { latitude: lat, longitude: lon } = pos.coords;
+      document.getElementById('addrLat').value = lat;
+      document.getElementById('addrLon').value = lon;
+      try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`,
+                              { headers: { 'Accept': 'application/json' } });
+        const d = await r.json();
+        const a = d.address || {};
+        const road  = [a.house_number, a.road].filter(Boolean).join(' ');
+        const city  = a.city || a.town || a.village || '';
+        const hood  = a.suburb || a.neighbourhood || a.borough || '';
+        if (road) document.getElementById('addrStreet').value = road;
+        if (city) document.getElementById('addrCity').value = city;
+        if (a.state)    document.getElementById('addrRegion').value = a.state;
+        if (a.postcode) document.getElementById('addrPostal').value = a.postcode;
+        if (a.country)  document.getElementById('addrCountry').value = a.country;
+        const label = [hood, city].filter(Boolean).join(', ') || city;
+        if (label) document.getElementById('ppLocationInput').value = label;
+        status.textContent = 'Found you — check the details, then Save.';
+      } catch {
+        status.textContent = `Pinned (${lat.toFixed(3)}, ${lon.toFixed(3)}) — type the address in.`;
+      }
+    }, () => { status.textContent = 'Location permission declined — type it in instead.'; },
+    { timeout: 10000 });
+  });
+
+  // neighbourhood autocomplete while typing (Open-Meteo geocoding, keyless —
+  // the same service the weather almanac uses)
+  let locTimer = null;
+  document.getElementById('ppLocationInput').addEventListener('input', e => {
+    clearTimeout(locTimer);
+    const q = e.target.value.trim();
+    if (q.length < 3) return;
+    locTimer = setTimeout(async () => {
+      try {
+        const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5`);
+        const d = await r.json();
+        const dl = document.getElementById('locSuggest');
+        dl.innerHTML = '';
+        (d.results || []).forEach(x => {
+          const opt = document.createElement('option');
+          opt.value = [x.name, x.admin1 || x.country].filter(Boolean).join(', ');
+          dl.appendChild(opt);
+        });
+      } catch { /* suggestions are a nicety — typing still works */ }
+    }, 300);
   });
 
   document.getElementById('ppSendRequest').addEventListener('click', async () => {
